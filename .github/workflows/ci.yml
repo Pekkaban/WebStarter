@@ -1,0 +1,79 @@
+name: Build and test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: ci-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py test
+
+  image:
+    needs: test
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      LOCAL_IMAGE: webstarter:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build --tag "$LOCAL_IMAGE" .
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: webstarter
+      - name: Smoke test on Kubernetes
+        run: |
+          kind load docker-image "$LOCAL_IMAGE" --name webstarter
+          kubectl create namespace webstarter
+          kubectl -n webstarter create secret generic webstarter \
+            --from-literal=django-secret-key="$(openssl rand -hex 32)"
+          ./scripts/deploy.sh "$LOCAL_IMAGE"
+          kubectl -n webstarter port-forward svc/webstarter 8000:8000 &
+          port_forward_pid=$!
+          trap 'kill "$port_forward_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --max-time 5 --retry-connrefused http://127.0.0.1:8000/ > home.html
+          grep -F '<h1>WebStarter</h1>' home.html
+          curl --fail --silent --show-error http://127.0.0.1:8000/healthz
+          curl --fail --silent --show-error http://127.0.0.1:8000/readyz
+          curl --fail --silent --show-error -o /dev/null http://127.0.0.1:8000/static/admin/css/base.css
+      - name: Show Kubernetes diagnostics
+        if: failure()
+        run: |
+          kubectl -n webstarter get pods,svc -o wide || true
+          kubectl -n webstarter describe pods || true
+          kubectl -n webstarter logs -l app.kubernetes.io/name=webstarter --tail=100 || true
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}:$GITHUB_SHA"
+          docker tag "$LOCAL_IMAGE" "$image"
+          docker push "$image"
+          printf 'Image: `%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"

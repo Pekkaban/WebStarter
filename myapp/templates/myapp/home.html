@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebStarter</title>
+  <style>
+    body { margin: 0; background: #f1f5f9; color: #172337; font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-width: 36rem; margin: 12vh auto; padding: 2rem; }
+    h1 { margin: 0; font-size: clamp(2.5rem, 8vw, 4rem); line-height: 1.1; }
+    nav { display: flex; flex-wrap: wrap; gap: 1.2rem; }
+    a { color: #15559a; text-underline-offset: .18em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>WebStarter</h1>
+    <p>A Django service packaged as a container and deployed to Kubernetes.</p>
+    <nav aria-label="Service links">
+      <a href="{% url 'health' %}">Liveness</a>
+      <a href="{% url 'ready' %}">Readiness</a>
+      <a href="{% url 'admin:index' %}">Django admin</a>
+    </nav>
+  </main>
+</body>
+</html>

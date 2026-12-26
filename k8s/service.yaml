@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: webstarter
+  labels:
+    app.kubernetes.io/name: webstarter
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: webstarter
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
