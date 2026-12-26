@@ -1,5 +1,9 @@
 # WebStarter
 
+[![Build and test](https://github.com/Pekkaban/WebStarter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pekkaban/WebStarter/actions/workflows/ci.yml)
+
+[Successful build, Kubernetes smoke test, and GHCR publish](https://github.com/Pekkaban/WebStarter/actions/runs/51956282665)
+
 A small Django service that demonstrates a repeatable release from commit to Kubernetes. The container runs as a non-root user, applies database migrations on startup, and serves Django admin assets with WhiteNoise.
 
 ```text
