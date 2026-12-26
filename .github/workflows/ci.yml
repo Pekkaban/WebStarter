@@ -36,7 +36,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build --tag "$LOCAL_IMAGE" .
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag "$LOCAL_IMAGE" .
       - uses: helm/kind-action@v1
         with:
           cluster_name: webstarter
